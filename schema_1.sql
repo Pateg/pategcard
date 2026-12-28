@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS batches(id SERIAL PRIMARY KEY,network TEXT,denomination INT,quantity INT,cost_price NUMERIC,selling_price NUMERIC,created_at TIMESTAMP DEFAULT NOW());
+CREATE TABLE IF NOT EXISTS cards(id SERIAL PRIMARY KEY,batch_id INT REFERENCES batches(id),network TEXT,denomination INT,pin TEXT UNIQUE,serial TEXT UNIQUE,status TEXT DEFAULT 'unused',cost_price NUMERIC,selling_price NUMERIC,sold_at TIMESTAMP,created_at TIMESTAMP DEFAULT NOW());
+CREATE TABLE IF NOT EXISTS sales(id SERIAL PRIMARY KEY,network TEXT,denomination INT,quantity INT,cost_price NUMERIC,selling_price NUMERIC,total_cost NUMERIC,total_sales NUMERIC,profit NUMERIC,buyer TEXT,created_at TIMESTAMP DEFAULT NOW());

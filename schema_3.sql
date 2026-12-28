@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS batches(id SERIAL PRIMARY KEY,network TEXT,denomination INT,quantity INT,created_at TIMESTAMP DEFAULT NOW());
+CREATE TABLE IF NOT EXISTS cards(id SERIAL PRIMARY KEY,batch_id INT REFERENCES batches(id),network TEXT,denomination INT,pin TEXT UNIQUE,serial TEXT UNIQUE,status TEXT DEFAULT 'unused',created_at TIMESTAMP DEFAULT NOW());

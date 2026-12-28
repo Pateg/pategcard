@@ -1,0 +1,7 @@
+const express=require('express');const path=require('path');require('dotenv').config();
+const app=express();app.use(express.json({limit:'5mb'}));app.use(express.static(path.join(__dirname,'public')));
+let pool=null; if(process.env.DATABASE_URL){const {Pool}=require('pg');pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes('localhost')?false:{rejectUnauthorized:false}});}
+app.get('/api/health',async(req,res)=>{let db=false;try{if(pool){await pool.query('SELECT 1');db=true}}catch(e){}res.json({ok:true,db,mode:db?'postgresql':'offline-localStorage'})});
+app.post('/api/batches',async(req,res)=>{if(!pool)return res.json({ok:true,offline:true});const {network,denomination,cards}=req.body;try{const b=await pool.query('INSERT INTO batches(network,denomination,quantity) VALUES($1,$2,$3) RETURNING id',[network,denomination,cards.length]);for(const c of cards){await pool.query('INSERT INTO cards(batch_id,network,denomination,pin,serial) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',[b.rows[0].id,network,denomination,c.pin,c.serial])}res.json({ok:true,batch:b.rows[0].id})}catch(e){res.status(500).json({error:e.message})}});
+app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
+const PORT=process.env.PORT||3004;app.listen(PORT,()=>console.log('PategCard http://127.0.0.1:'+PORT));

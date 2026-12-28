@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PategCard</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#f59e0b">
+<style>
+body{font-family:Arial;margin:0;background:#0f172a;color:#fff}header{background:#f59e0b;color:#111;padding:16px;text-align:center}main{max-width:1000px;margin:auto;padding:16px}
+.card{background:#1e293b;padding:16px;border-radius:14px;margin:12px 0}input,select,button{padding:12px;margin:6px 0;width:100%;border-radius:10px;border:0;box-sizing:border-box}button{background:#f59e0b;font-weight:bold;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat{background:#334155;padding:14px;border-radius:12px;text-align:center}
+#printArea{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rcard{background:#fff;color:#111;border:2px dashed #111;padding:10px;text-align:center;border-radius:8px}.pin{font-size:18px;font-weight:bold;letter-spacing:2px}
+@media print{body{background:#fff}header,.noPrint{display:none}#printArea{grid-template-columns:repeat(3,1fr)}}
+</style></head><body>
+<header><h1>📱 PategCard</h1><p>Recharge Card Printing Software<br><small>Designed by Pateg Web Design</small></p><button id="installBtn">⬇ Install App</button></header>
+<main>
+<div class="grid noPrint"><div class="stat">Total Cards<br><b id="total">0</b></div><div class="stat">Unused<br><b id="unused">0</b></div><div class="stat">Sold<br><b id="sold">0</b></div><div class="stat">Value ₦<br><b id="value">0</b></div></div>
+<section class="card noPrint"><h2>Generate Batch</h2>
+<select id="network"><option>MTN</option><option>Glo</option><option>Airtel</option><option>9mobile</option></select>
+<select id="denom"><option>100</option><option>200</option><option>500</option><option>1000</option></select>
+<input id="qty" type="number" value="30" min="1" max="1000" placeholder="Quantity">
+<input id="business" placeholder="Business name e.g. PategCard"><input id="cost" type="number" placeholder="Cost price e.g. 97"><input id="selling" type="number" placeholder="Selling price e.g. 100">
+<button onclick="generate()">Generate PINs</button>
+<button onclick="window.print()">🖨 Print Cards</button>
+<button onclick="exportCSV()">Export CSV</button>
+<button onclick="markSold()">Mark Printed Batch as Sold</button>
+<input id="search" placeholder="Search PIN / Serial" oninput="render()">
+</section>
+<section class="card noPrint"><h2>📥 Import Real PINs</h2><p><small>One per line: PIN,Serial or PIN only. CSV/TXT accepted.</small></p><input type="file" id="pinFile" accept=".csv,.txt"><textarea id="pinText" rows="5" style="width:100%;padding:12px;border-radius:10px;box-sizing:border-box" placeholder="1234567890123456,987654321"></textarea><button onclick="importPins()">Import PINs Above</button><p id="importMsg"></p></section>
+<section class="card noPrint"><h2>💰 Sales / Profit Report</h2><input id="buyer" placeholder="Buyer name (optional)"><button onclick="recordSale()">Record Sale of Last Batch</button><div class="grid"><div class="stat">Today Sales ₦<br><b id="todaySales">0</b></div><div class="stat">Today Profit ₦<br><b id="todayProfit">0</b></div><div class="stat">Total Sales ₦<br><b id="allSales">0</b></div><div class="stat">Total Profit ₦<br><b id="allProfit">0</b></div></div><h3>By Network</h3><div id="byNetwork"></div><h3>Recent Sales</h3><div id="salesList"></div><button onclick="exportSales()">Export Sales CSV</button></section><section class="card"><h2 class="noPrint">Cards</h2><div id="printArea"></div></section>
+</main>
+<script>
+let cards=JSON.parse(localStorage.getItem('pategcard-cards')||'[]');let lastBatch=[];
+function pin(){let s='';for(let i=0;i<16;i++)s+=Math.floor(Math.random()*10);return s.replace(/(\d{4})(?=\d)/g,'$1 ')}
+function serial(){return Date.now().toString().slice(-6)+Math.floor(100000+Math.random()*900000)}
+async function generate(){const n=network.value,d=+denom.value,q=+qty.value,b=business.value||'Pateg Cards';lastBatch=[];
+for(let i=0;i<q;i++){let c={network:n,denomination:d,pin:pin(),serial:serial(),status:'unused',business:b,date:new Date().toLocaleString()};cards.unshift(c);lastBatch.push(c)}
+save();render();try{await fetch('/api/batches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({network:n,denomination:d,cards:lastBatch})})}catch(e){} alert(q+' '+n+' ₦'+d+' cards generated')}
+function save(){localStorage.setItem('pategcard-cards',JSON.stringify(cards))}
+function render(){let q=(search.value||'').toLowerCase();let list=cards.filter(c=>(c.pin+c.serial).toLowerCase().includes(q));
+printArea.innerHTML=list.slice(0,300).map(c=>`<div class="rcard"><b>${c.business}</b><br>${c.network} ₦${c.denomination}<div class="pin">${c.pin}</div>Serial: ${c.serial}<br><small>${c.status} • ${c.date}</small></div>`).join('');
+total.textContent=cards.length;unused.textContent=cards.filter(c=>c.status=='unused').length;sold.textContent=cards.filter(c=>c.status=='sold').length;value.textContent=cards.filter(c=>c.status=='unused').reduce((a,c)=>a+c.denomination,0).toLocaleString()}
+function markSold(){lastBatch.forEach(b=>{let c=cards.find(x=>x.serial==b.serial);if(c)c.status='sold'});save();render();alert('Marked sold')}
+function exportCSV(){let csv='Network,Denomination,PIN,Serial,Status\n'+cards.map(c=>[c.network,c.denomination,'"'+c.pin+'"',c.serial,c.status].join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='pategcard-cards.csv';a.click()}
+
+let sales=JSON.parse(localStorage.getItem('pategcard-sales')||'[]');
+pinFile.onchange=async e=>{let f=e.target.files[0];if(f)pinText.value=await f.text()};
+function importPins(){let lines=pinText.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),added=0,skipped=0;lastBatch=[];for(let line of lines){if(/pin/i.test(line)&&/serial/i.test(line))continue;let p=line.split(/[,;\t ]+/).filter(Boolean),raw=(p[0]||'').replace(/\D/g,'');if(raw.length<12){skipped++;continue}let ser=(p[1]||serial());if(cards.some(c=>c.pin.replace(/\s/g,'')==raw||c.serial==ser)){skipped++;continue}let c={network:network.value,denomination:+denom.value,pin:raw.replace(/(\d{4})(?=\d)/g,'$1 '),serial:ser,status:'unused',business:business.value||'PategCard',date:new Date().toLocaleString(),real:true};cards.unshift(c);lastBatch.push(c);added++}save();render();importMsg.textContent='Imported '+added+', skipped '+skipped;alert(importMsg.textContent)}
+async function recordSale(){if(!lastBatch.length)return alert('Generate or import a batch first');let c=+cost.value||lastBatch[0].denomination,sp=+selling.value||lastBatch[0].denomination,q=lastBatch.length;let s={network:lastBatch[0].network,denomination:lastBatch[0].denomination,quantity:q,cost:c,selling:sp,totalSales:sp*q,profit:(sp-c)*q,buyer:buyer.value,day:new Date().toLocaleDateString()};sales.unshift(s);localStorage.setItem('pategcard-sales',JSON.stringify(sales));markSold();renderReport();alert('Sales ₦'+s.totalSales+' Profit ₦'+s.profit)}
+function renderReport(){let t=sales.filter(s=>s.day==new Date().toLocaleDateString());todaySales.textContent=t.reduce((a,s)=>a+s.totalSales,0).toLocaleString();todayProfit.textContent=t.reduce((a,s)=>a+s.profit,0).toLocaleString();allSales.textContent=sales.reduce((a,s)=>a+s.totalSales,0).toLocaleString();allProfit.textContent=sales.reduce((a,s)=>a+s.profit,0).toLocaleString();let n={};sales.forEach(s=>{n[s.network]=n[s.network]||{q:0,s:0,p:0};n[s.network].q+=s.quantity;n[s.network].s+=s.totalSales;n[s.network].p+=s.profit});byNetwork.innerHTML=Object.keys(n).map(k=>`<p><b>${k}</b>: ${n[k].q} cards • ₦${n[k].s.toLocaleString()} • Profit ₦${n[k].p.toLocaleString()}</p>`).join('')||'No sales yet';salesList.innerHTML=sales.slice(0,20).map(s=>`<p>${s.day} ${s.network} ₦${s.denomination} x${s.quantity} ${s.buyer} • Profit ₦${s.profit.toLocaleString()}</p>`).join('')||'No sales yet'}
+function exportSales(){let csv='Date,Network,Denomination,Qty,Total Sales,Profit,Buyer\n'+sales.map(s=>[s.day,s.network,s.denomination,s.quantity,s.totalSales,s.profit,s.buyer].join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv]));a.download='pategcard-sales.csv';a.click()}
+let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;installBtn.style.display='block'});installBtn.onclick=async()=>{if(deferred){deferred.prompt()}else alert('Tap Chrome menu ⋮ then Install app / Add to Home screen')};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');render();renderReport();
+</script></body></html>

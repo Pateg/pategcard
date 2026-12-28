@@ -1,0 +1,57 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PategCard</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#f59e0b">
+<style>
+body{font-family:Arial;margin:0;background:#0f172a;color:#fff}header{background:#f59e0b;color:#111;padding:16px;text-align:center}main{max-width:1000px;margin:auto;padding:16px}
+.card{background:#1e293b;padding:16px;border-radius:14px;margin:12px 0}input,select,button{padding:12px;margin:6px 0;width:100%;border-radius:10px;border:0;box-sizing:border-box}button{background:#f59e0b;font-weight:bold;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat{background:#334155;padding:14px;border-radius:12px;text-align:center}
+#printArea{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rcard{background:#fff;color:#111;border:2px dashed #111;padding:10px;text-align:center;border-radius:8px}.pin{font-size:18px;font-weight:bold;letter-spacing:2px}
+@media print{body{background:#fff}header,.noPrint{display:none}#printArea{grid-template-columns:repeat(3,1fr)}}
+</style></head><body>
+<header><h1>📱 PategCard</h1><p>Recharge Card Printing Software<br><small>Designed by Pateg Web Design</small></p><button id="installBtn" style="display:none">⬇ Install App</button></header>
+<main>
+<div class="grid noPrint"><div class="stat">Total Cards<br><b id="total">0</b></div><div class="stat">Unused<br><b id="unused">0</b></div><div class="stat">Sold<br><b id="sold">0</b></div><div class="stat">Value ₦<br><b id="value">0</b></div></div>
+<section class="card noPrint"><h2>Generate Batch</h2>
+<select id="network"><option>MTN</option><option>Glo</option><option>Airtel</option><option>9mobile</option></select>
+<select id="denom"><option>100</option><option>200</option><option>500</option><option>1000</option></select>
+<input id="qty" type="number" value="30" min="1" max="1000" placeholder="Quantity">
+<input id="business" placeholder="Business name e.g. Pateg Cards">
+<button onclick="generate()">Generate PINs</button>
+<button onclick="window.print()">🖨 Print Cards</button>
+<button onclick="exportCSV()">Export CSV</button>
+<button onclick="markSold()">Mark Printed Batch as Sold</button>
+<input id="search" placeholder="Search PIN / Serial" oninput="render()">
+</section>
+<section class="card"><h2 class="noPrint">Cards</h2><div id="printArea"></div></section>
+</main>
+<script>
+let cards=JSON.parse(localStorage.getItem('pategcard-cards')||'[]');let lastBatch=[];
+function pin(){let s='';for(let i=0;i<16;i++)s+=Math.floor(Math.random()*10);return s.replace(/(\d{4})(?=\d)/g,'$1 ')}
+function serial(){return Date.now().toString().slice(-6)+Math.floor(100000+Math.random()*900000)}
+async function generate(){const n=network.value,d=+denom.value,q=+qty.value,b=business.value||'Pateg Cards';lastBatch=[];
+for(let i=0;i<q;i++){let c={network:n,denomination:d,pin:pin(),serial:serial(),status:'unused',business:b,date:new Date().toLocaleString()};cards.unshift(c);lastBatch.push(c)}
+save();render();try{await fetch('/api/batches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({network:n,denomination:d,cards:lastBatch})})}catch(e){} alert(q+' '+n+' ₦'+d+' cards generated')}
+function save(){localStorage.setItem('pategcard-cards',JSON.stringify(cards))}
+function render(){let q=(search.value||'').toLowerCase();let list=cards.filter(c=>(c.pin+c.serial).toLowerCase().includes(q));
+printArea.innerHTML=list.slice(0,300).map(c=>`<div class="rcard"><b>${c.business}</b><br>${c.network} ₦${c.denomination}<div class="pin">${c.pin}</div>Serial: ${c.serial}<br><small>${c.status} • ${c.date}</small></div>`).join('');
+total.textContent=cards.length;unused.textContent=cards.filter(c=>c.status=='unused').length;sold.textContent=cards.filter(c=>c.status=='sold').length;value.textContent=cards.filter(c=>c.status=='unused').reduce((a,c)=>a+c.denomination,0).toLocaleString()}
+function markSold(){lastBatch.forEach(b=>{let c=cards.find(x=>x.serial==b.serial);if(c)c.status='sold'});save();render();alert('Marked sold')}
+function exportCSV(){let csv='Network,Denomination,PIN,Serial,Status\n'+cards.map(c=>[c.network,c.denomination,'"'+c.pin+'"',c.serial,c.status].join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='pategcard-cards.csv';a.click()}
+
+pinFile.onchange=async e=>{let f=e.target.files[0];if(f)pinText.value=await f.text()};
+function importPins(){
+ let lines=pinText.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let added=0,skipped=0;lastBatch=[];
+ let n=network.value,d=+denom.value,b=business.value||'PategCard';
+ for(let line of lines){
+  if(/pin/i.test(line)&&/serial/i.test(line))continue;
+  let parts=line.split(/[,;\t ]+/).filter(Boolean);
+  let pinRaw=(parts[0]||'').replace(/\D/g,''); if(pinRaw.length<12){skipped++;continue}
+  let pinFmt=pinRaw.replace(/(\d{4})(?=\d)/g,'$1 ');
+  let ser=(parts[1]||serial()).replace(/[^\w-]/g,'');
+  if(cards.some(c=>c.pin.replace(/\s/g,'')==pinRaw||c.serial==ser)){skipped++;continue}
+  let c={network:n,denomination:d,pin:pinFmt,serial:ser,status:'unused',business:b,date:new Date().toLocaleString(),real:true};
+  cards.unshift(c);lastBatch.push(c);added++;
+ }
+ save();render();importMsg.textContent='Imported '+added+' real PINs. Skipped '+skipped+' duplicates/invalid.';
+ alert('Imported '+added+' PINs\nSkipped '+skipped);
+}
+let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;installBtn.style.display='block'});installBtn.onclick=()=>deferred&&deferred.prompt();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');render();
+</script></body></html>
