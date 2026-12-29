@@ -1,66 +1,19 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PategCard</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#f59e0b">
-<style>
-body{font-family:Arial;margin:0;background:#0f172a;color:#fff}header{background:#f59e0b;color:#111;padding:16px;text-align:center}main{max-width:1000px;margin:auto;padding:16px}
-.card{background:#1e293b;padding:16px;border-radius:14px;margin:12px 0}input,select,button{padding:12px;margin:6px 0;width:100%;border-radius:10px;border:0;box-sizing:border-box}button{background:#f59e0b;font-weight:bold;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat{background:#334155;padding:14px;border-radius:12px;text-align:center}
-#printArea{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rcard{background:#fff;color:#111;border:2px dashed #111;padding:10px;text-align:center;border-radius:8px}.pin{font-size:18px;font-weight:bold;letter-spacing:2px}
-@media print{body{background:#fff}header,.noPrint{display:none}#printArea{grid-template-columns:repeat(3,1fr)}}
-</style></head><body>
-<header><h1>📱 PategCard</h1><p>Recharge Card Printing Software<br><small>Designed by Pateg Web Design</small></p><button id="installBtn">⬇ Install App</button></header>
-<main>
-<div class="grid noPrint"><div class="stat">Total Cards<br><b id="total">0</b></div><div class="stat">Unused<br><b id="unused">0</b></div><div class="stat">Sold<br><b id="sold">0</b></div><div class="stat">Value ₦<br><b id="value">0</b></div></div>
-<section class="card noPrint"><h2>Generate Batch</h2>
-<select id="network"><option>MTN</option><option>Glo</option><option>Airtel</option><option>9mobile</option></select>
-<select id="denom"><option>100</option><option>200</option><option>500</option><option>1000</option></select>
-<input id="qty" type="number" value="30" min="1" max="1000" placeholder="Quantity">
-<input id="business" placeholder="Business name e.g. PategCard"><input id="cost" type="number" placeholder="Cost price e.g. 97"><input id="selling" type="number" placeholder="Selling price e.g. 100">
-<button onclick="generate()">Generate PINs</button>
-<button onclick="window.print()">🖨 Print Cards</button>
-<button onclick="exportCSV()">Export CSV</button>
-<button onclick="markSold()">Mark Printed Batch as Sold</button>
-<input id="search" placeholder="Search PIN / Serial" oninput="render()">
-</section>
-<section class="card noPrint"><h2>📥 Import Real PINs</h2><p><small>One per line: PIN,Serial or PIN only. CSV/TXT accepted.</small></p><input type="file" id="pinFile" accept=".csv,.txt"><textarea id="pinText" rows="5" style="width:100%;padding:12px;border-radius:10px;box-sizing:border-box" placeholder="1234567890123456,987654321"></textarea><button onclick="importPins()">Import PINs Above</button><p id="importMsg"></p></section>
-<section class="card noPrint"><h2>💰 Sales / Profit Report</h2><input id="buyer" placeholder="Buyer name (optional)"><button onclick="recordSale()">Record Sale of Last Batch</button><div class="grid"><div class="stat">Today Sales ₦<br><b id="todaySales">0</b></div><div class="stat">Today Profit ₦<br><b id="todayProfit">0</b></div><div class="stat">Total Sales ₦<br><b id="allSales">0</b></div><div class="stat">Total Profit ₦<br><b id="allProfit">0</b></div></div><h3>By Network</h3><div id="byNetwork"></div><h3>Recent Sales</h3><div id="salesList"></div><button onclick="exportSales()">Export Sales CSV</button></section><section class="card noPrint"><h2>👥 Vendor Accounts / Debtors</h2>
-<input id="vName" placeholder="Vendor name"><input id="vPhone" placeholder="Vendor phone e.g. 0803...">
-<button onclick="addVendor()">Add Vendor</button>
-<select id="vSelect"></select>
-<input id="vAmount" type="number" placeholder="Amount ₦">
-<button onclick="vendorTx('credit')">Give Cards on Credit (+Debt)</button>
-<button onclick="vendorTx('payment')">Record Payment (-Debt)</button>
-<div id="vendorList"></div></section>
-<section class="card noPrint"><h2>💬 WhatsApp Sales</h2>
-<input id="waPhone" placeholder="Buyer WhatsApp e.g. 234803...">
-<button onclick="sendWhatsApp()">Send Last Batch PINs on WhatsApp</button>
-<button onclick="sendVendorWhatsApp()">Send Vendor Balance on WhatsApp</button></section><section class="card"><h2 class="noPrint">Cards</h2><div id="printArea"></div></section>
-</main>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PategCard</title><link rel="manifest" href="manifest.json"><style>body{font-family:Arial;background:#102033;color:#fff;margin:0;padding:16px}section{background:#1b2f47;border-radius:16px;padding:16px;margin:14px 0}input,select,textarea{width:100%;box-sizing:border-box;padding:14px;margin:8px 0;border-radius:10px;border:0;font-size:16px}textarea{min-height:180px}button{width:100%;padding:15px;margin:8px 0;border:0;border-radius:12px;background:#f5a400;font-weight:bold;font-size:16px}.card{background:#fff;color:#111;padding:12px;margin:8px 0;border-radius:10px;word-break:break-all}.red{background:#d33;color:#fff}</style></head><body><h1>PategCard</h1><p>Real PINs Tested & Working</p>
+<section><h2>Import Real PINs</h2><select id="net"><option>MTN</option><option>Glo</option><option>Airtel</option><option>9mobile</option></select><input id="amt" type="number" value="100"><input id="cost" type="number" step="0.01" value="97.50">
+<textarea id="pins" placeholder="Paste here. Any format works:&#10;PIN,Serial&#10;PIN Serial&#10;PIN: 1234... Serial: 5678...&#10;One card per line"></textarea>
+<button onclick="imp()">Import Real PINs</button><p id="msg"></p></section>
+<section><h2>Cards</h2><div id="cards"></div><button onclick="window.print()">Print Cards</button><button class="red" onclick="del()">Delete All Cards / Fake Batch</button></section>
+<section><h2>Sales / Profit</h2><p id="sales"></p></section>
 <script>
-let cards=JSON.parse(localStorage.getItem('pategcard-cards')||'[]');let lastBatch=[];
-function pin(){let s='';for(let i=0;i<16;i++)s+=Math.floor(Math.random()*10);return s.replace(/(\d{4})(?=\d)/g,'$1 ')}
-function serial(){return Date.now().toString().slice(-6)+Math.floor(100000+Math.random()*900000)}
-async function generate(){const n=network.value,d=+denom.value,q=+qty.value,b=business.value||'Pateg Cards';lastBatch=[];
-for(let i=0;i<q;i++){let c={network:n,denomination:d,pin:pin(),serial:serial(),status:'unused',business:b,date:new Date().toLocaleString()};cards.unshift(c);lastBatch.push(c)}
-save();render();try{await fetch('/api/batches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({network:n,denomination:d,cards:lastBatch})})}catch(e){} alert(q+' '+n+' ₦'+d+' cards generated')}
-function save(){localStorage.setItem('pategcard-cards',JSON.stringify(cards))}
-function render(){let q=(search.value||'').toLowerCase();let list=cards.filter(c=>(c.pin+c.serial).toLowerCase().includes(q));
-printArea.innerHTML=list.slice(0,300).map(c=>`<div class="rcard"><b>${c.business}</b><br>${c.network} ₦${c.denomination}<div class="pin">${c.pin}</div>Serial: ${c.serial}<br><small>${c.status} • ${c.date}</small></div>`).join('');
-total.textContent=cards.length;unused.textContent=cards.filter(c=>c.status=='unused').length;sold.textContent=cards.filter(c=>c.status=='sold').length;value.textContent=cards.filter(c=>c.status=='unused').reduce((a,c)=>a+c.denomination,0).toLocaleString()}
-function markSold(){lastBatch.forEach(b=>{let c=cards.find(x=>x.serial==b.serial);if(c)c.status='sold'});save();render();alert('Marked sold')}
-function exportCSV(){let csv='Network,Denomination,PIN,Serial,Status\n'+cards.map(c=>[c.network,c.denomination,'"'+c.pin+'"',c.serial,c.status].join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='pategcard-cards.csv';a.click()}
-
-let sales=JSON.parse(localStorage.getItem('pategcard-sales')||'[]');
-pinFile.onchange=async e=>{let f=e.target.files[0];if(f)pinText.value=await f.text()};
-function importPins(){let lines=pinText.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),added=0,skipped=0;lastBatch=[];for(let line of lines){if(/pin/i.test(line)&&/serial/i.test(line))continue;let p=line.split(/[,;\t ]+/).filter(Boolean),raw=(p[0]||'').replace(/\D/g,'');if(raw.length<12){skipped++;continue}let ser=(p[1]||serial());if(cards.some(c=>c.pin.replace(/\s/g,'')==raw||c.serial==ser)){skipped++;continue}let c={network:network.value,denomination:+denom.value,pin:raw.replace(/(\d{4})(?=\d)/g,'$1 '),serial:ser,status:'unused',business:business.value||'PategCard',date:new Date().toLocaleString(),real:true};cards.unshift(c);lastBatch.push(c);added++}save();render();importMsg.textContent='Imported '+added+', skipped '+skipped;alert(importMsg.textContent)}
-async function recordSale(){if(!lastBatch.length)return alert('Generate or import a batch first');let c=+cost.value||lastBatch[0].denomination,sp=+selling.value||lastBatch[0].denomination,q=lastBatch.length;let s={network:lastBatch[0].network,denomination:lastBatch[0].denomination,quantity:q,cost:c,selling:sp,totalSales:sp*q,profit:(sp-c)*q,buyer:buyer.value,day:new Date().toLocaleDateString()};sales.unshift(s);localStorage.setItem('pategcard-sales',JSON.stringify(sales));markSold();renderReport();alert('Sales ₦'+s.totalSales+' Profit ₦'+s.profit)}
-function renderReport(){let t=sales.filter(s=>s.day==new Date().toLocaleDateString());todaySales.textContent=t.reduce((a,s)=>a+s.totalSales,0).toLocaleString();todayProfit.textContent=t.reduce((a,s)=>a+s.profit,0).toLocaleString();allSales.textContent=sales.reduce((a,s)=>a+s.totalSales,0).toLocaleString();allProfit.textContent=sales.reduce((a,s)=>a+s.profit,0).toLocaleString();let n={};sales.forEach(s=>{n[s.network]=n[s.network]||{q:0,s:0,p:0};n[s.network].q+=s.quantity;n[s.network].s+=s.totalSales;n[s.network].p+=s.profit});byNetwork.innerHTML=Object.keys(n).map(k=>`<p><b>${k}</b>: ${n[k].q} cards • ₦${n[k].s.toLocaleString()} • Profit ₦${n[k].p.toLocaleString()}</p>`).join('')||'No sales yet';salesList.innerHTML=sales.slice(0,20).map(s=>`<p>${s.day} ${s.network} ₦${s.denomination} x${s.quantity} ${s.buyer} • Profit ₦${s.profit.toLocaleString()}</p>`).join('')||'No sales yet'}
-function exportSales(){let csv='Date,Network,Denomination,Qty,Total Sales,Profit,Buyer\n'+sales.map(s=>[s.day,s.network,s.denomination,s.quantity,s.totalSales,s.profit,s.buyer].join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv]));a.download='pategcard-sales.csv';a.click()}
-let vendors=JSON.parse(localStorage.getItem('pategcard-vendors')||'[]');
-function saveVendors(){localStorage.setItem('pategcard-vendors',JSON.stringify(vendors));renderVendors()}
-function addVendor(){if(!vName.value)return alert('Enter vendor name');vendors.push({name:vName.value,phone:vPhone.value,balance:0});vName.value=vPhone.value='';saveVendors()}
-function vendorTx(type){let v=vendors[+vSelect.value];if(!v)return alert('Add vendor first');let a=+vAmount.value;if(!a)return alert('Enter amount');v.balance+=type=='credit'?a:-a;saveVendors();alert(v.name+' balance ₦'+v.balance.toLocaleString())}
-function renderVendors(){vSelect.innerHTML=vendors.map((v,i)=>`<option value="${i}">${v.name}</option>`).join('');vendorList.innerHTML=vendors.map(v=>`<p><b>${v.name}</b> ${v.phone}<br>Debt: <b>₦${v.balance.toLocaleString()}</b></p>`).join('')||'No vendors yet'}
-function waNum(p){p=p.replace(/\D/g,'');if(p.startsWith('0'))p='234'+p.slice(1);return p}
-function sendWhatsApp(){if(!lastBatch.length)return alert('Generate or import batch first');let msg='PategCard\n'+lastBatch.map(c=>c.network+' ₦'+c.denomination+'\nPIN: '+c.pin+'\nSerial: '+c.serial).join('\n\n');window.open('https://wa.me/'+waNum(waPhone.value)+'?text='+encodeURIComponent(msg))}
-function sendVendorWhatsApp(){let v=vendors[+vSelect.value];if(!v)return alert('Select vendor');let msg='Hello '+v.name+', your PategCard balance is ₦'+v.balance.toLocaleString()+'. Thank you.';window.open('https://wa.me/'+waNum(v.phone)+'?text='+encodeURIComponent(msg))}
-let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;installBtn.style.display='block'});installBtn.onclick=async()=>{if(deferred){deferred.prompt()}else alert('Tap Chrome menu ⋮ then Install app / Add to Home screen')};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');render();renderReport();renderVendors();
+let cards=JSON.parse(localStorage.getItem('pategcards')||'[]');
+function save(){localStorage.setItem('pategcards',JSON.stringify(cards));render()}
+function render(){document.getElementById('cards').innerHTML=cards.length?cards.map((c,i)=>`<div class="card"><b>${c.net} ₦${c.amt}</b><br>PIN: ${c.pin}<br>Serial: ${c.serial||'-'}<br><button onclick="sold(${i})">Mark Sold</button></div>`).join(''):'No cards yet';
+let s=cards.filter(c=>c.sold);document.getElementById('sales').textContent=`Cards: ${cards.length} | Sold: ${s.length} | Profit: ₦${s.reduce((a,c)=>a+(+c.amt-+c.cost),0).toFixed(2)}`}
+function imp(){let t=document.getElementById('pins').value.trim();if(!t){msg.textContent='Paste PINs first';return}
+let lines=t.split(/\n+/).filter(x=>x.trim());let n=0;
+lines.forEach(line=>{let nums=line.replace(/[- ](?=\d)/g,'').match(/\d{6,}/g);if(nums&&nums.length){cards.push({net:net.value,amt:amt.value,cost:cost.value,pin:nums[0],serial:nums[1]||'',sold:false});n++}});
+save();msg.textContent=n+' cards imported ✅';pins.value=''}
+function sold(i){cards[i].sold=true;save()}
+function del(){if(confirm('Delete ALL cards? Real PINs will go too.')){cards=[];save()}}
+render();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
