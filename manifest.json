@@ -1,1 +1,1 @@
-{"name":"PategCard","short_name":"PategCard","start_url":".","display":"standalone","icons":[]}
+{"name":"PategCard","short_name":"PategCard","start_url":".","display":"standalone","background_color":"#0d1b2e","theme_color":"#f5a400","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}
