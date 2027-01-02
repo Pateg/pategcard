@@ -51,7 +51,7 @@ function $(id){return document.getElementById(id)}
 function hashCode(s){s=String(s).replace(/[- ]/g,'');var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return String(h)}
 var ACT_HASHES=['1532617248', '1538054999', '1632257713', '1854014377', '2080822907', '1032220070', '1474371888', '1749421478', '1548466646', '1733638965', '1978824959'];
 function applyGate(){
- var activated=['18','19'].indexOf(localStorage.getItem('pategcard_activated'))>-1;
+ var activated=['18','19'].indexOf(localStorage.getItem('pategcard_activated'))>-1 && (!localStorage.getItem('pategcard_expiry') || Date.now()<+localStorage.getItem('pategcard_expiry'));
  var hasCode=!!localStorage.getItem('pategcard_code');
  var unlocked=!hasCode||sessionStorage.getItem('pategcard_unlocked')==='1';
  var secs=document.querySelectorAll('section');
@@ -63,7 +63,7 @@ function applyGate(){
  if($('lockMsg'))$('lockMsg').textContent=!hasCode?'No code yet. Type 4 digits and tap Unlock / Set Code.':(unlocked?'Unlocked. Tap Lock Now to lock.':'Locked. Enter security code to unlock.');
  if($('status'))$('status').textContent=!activated?'Enter activation code':(unlocked?'Ready - buttons working':'Locked');
 }
-if($('actBtn'))$('actBtn').onclick=function(){var code=$('actCode').value.trim().toUpperCase();if(ACT_HASHES.indexOf(hashCode(code))>-1){localStorage.setItem('pategcard_activated','19');alert('Activated on this phone');applyGate()}else alert('Wrong activation code')};
+if($('actBtn'))$('actBtn').onclick=function(){var code=$('actCode').value.trim().toUpperCase();if(ACT_HASHES.indexOf(hashCode(code))>-1){localStorage.setItem('pategcard_activated','19');localStorage.setItem('pategcard_expiry',Date.now()+365*864e5);alert('Activated on this phone');applyGate()}else alert('Wrong activation code')};
 if($('unlockBtn'))$('unlockBtn').onclick=function(){var code=$('secCode').value.trim();if(!/^\d{4}$/.test(code))return alert('Type 4-digit code');var saved=localStorage.getItem('pategcard_code');if(!saved){localStorage.setItem('pategcard_code',hashCode(code));sessionStorage.setItem('pategcard_unlocked','1');alert('Security code set')}else if(hashCode(code)===saved){sessionStorage.setItem('pategcard_unlocked','1');alert('Unlocked')}else return alert('Wrong code');$('secCode').value='';applyGate()};
 if($('lockNowBtn'))$('lockNowBtn').onclick=function(){if(!localStorage.getItem('pategcard_code'))return alert('Set code first');sessionStorage.removeItem('pategcard_unlocked');applyGate();alert('Locked')};
 if($('changeCodeBtn'))$('changeCodeBtn').onclick=function(){var old=prompt('Enter old code');if(!old||hashCode(old)!==localStorage.getItem('pategcard_code'))return alert('Old code wrong');var nw=prompt('Enter new 4-digit code');if(!/^\d{4}$/.test(nw||''))return alert('4 digits only');localStorage.setItem('pategcard_code',hashCode(nw));sessionStorage.setItem('pategcard_unlocked','1');applyGate();alert('Code changed')};
