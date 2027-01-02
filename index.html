@@ -69,4 +69,9 @@ if($('lockNowBtn'))$('lockNowBtn').onclick=function(){if(!localStorage.getItem('
 if($('changeCodeBtn'))$('changeCodeBtn').onclick=function(){var old=prompt('Enter old code');if(!old||hashCode(old)!==localStorage.getItem('pategcard_code'))return alert('Old code wrong');var nw=prompt('Enter new 4-digit code');if(!/^\d{4}$/.test(nw||''))return alert('4 digits only');localStorage.setItem('pategcard_code',hashCode(nw));sessionStorage.setItem('pategcard_unlocked','1');applyGate();alert('Code changed')};
 applyGate();
 })();
+</script><section id="vendorBox"><h2>Vendor / Low Stock</h2><p id="lowMsg"></p><input id="vname" placeholder="Vendor name"><input id="vqty" type="number" placeholder="Cards given"><input id="vcomm" type="number" placeholder="Commission per card"><button onclick="vendorCalc()">Calculate Commission</button><p id="vout"></p><button onclick="waReceipt()">WhatsApp Receipt</button></section>
+<script>
+function vendorCalc(){let q=+vqty.value||0,c=+vcomm.value||0;vout.textContent=vname.value+': '+q+' cards, commission = '+(q*c)}
+function waReceipt(){window.open('https://wa.me/?text='+encodeURIComponent('PategCard receipt: '+vout.textContent+' - Pateg Web Design'))}
+setInterval(()=>{let u=document.getElementById('stUnused');if(u)lowMsg.textContent=+u.textContent<=5?'LOW STOCK: only '+u.textContent+' unused PINs. Buy more from Gsubz.':'Stock OK: '+u.textContent+' unused'},2000);
 </script></body></html>
